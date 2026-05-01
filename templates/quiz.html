@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Quiz</h2>
+
+<div id="quiz"></div>
+
+<button onclick="loadQuiz()">Start Quiz</button>
+<button onclick="submitQuiz()">Submit</button>
+
+<script>
+
+let answers = []
+
+function loadQuiz(){
+fetch('/quiz',{
+  headers:{
+    "Authorization":"Bearer "+localStorage.getItem("token")
+  }
+})
+.then(r=>r.json())
+.then(data=>{
+  let html=""
+  data.quiz.forEach((q,i)=>{
+    html+=`
+      <p>${q.question}</p>
+      <input id="a${i}" placeholder="answer">
+    `
+  })
+  document.getElementById("quiz").innerHTML=html
+})
+}
+
+function submitQuiz(){
+fetch('/submit_quiz',{
+  method:'POST',
+  headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+localStorage.getItem("token")
+  },
+  body:JSON.stringify({})
+})
+.then(r=>r.json())
+.then(data=>{
+  localStorage.setItem("score",data.score)
+  window.location.href="/result_page"
+})
+}
+
+</script>
+
+</body>
+</html>
