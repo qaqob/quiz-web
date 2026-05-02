@@ -1,15 +1,135 @@
-<!DOCTYPE html>
-<html>
-<body>
+{% extends "base.html" %}
 
-<h2>Result</h2>
+{% block title %}Results — QuizWeb{% endblock %}
 
-<h3 id="score"></h3>
+{% block content %}
+<div class="page-center">
+    <div class="glass-card fade-in-up" style="max-width: 520px; width: 100%;">
 
+        <div class="result-container">
+            <h2 class="mb-lg">📊 Your Results</h2>
+
+            <!-- Score Ring -->
+            <div class="score-ring" id="score-ring">
+                <svg width="200" height="200" viewBox="0 0 200 200">
+                    <circle class="score-ring-bg" cx="100" cy="100" r="85"></circle>
+                    <circle class="score-ring-fill" id="score-circle" cx="100" cy="100" r="85"
+                            stroke-dasharray="534" stroke-dashoffset="534"></circle>
+                </svg>
+                <span class="score-value" id="score-display">0</span>
+                <span class="score-label">Score</span>
+            </div>
+
+            <!-- Message -->
+            <p class="result-message" id="result-message"></p>
+            <p class="result-detail" id="result-detail"></p>
+
+            <!-- Actions -->
+            <div class="result-actions">
+                <a href="/quiz_page" class="btn btn-primary btn-lg">🔄 Try Again</a>
+                <a href="/" class="btn btn-secondary btn-lg">🏠 Home</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-document.getElementById("score").innerText =
-"Your Score: " + localStorage.getItem("score")
-</script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const score = parseInt(localStorage.getItem('score')) || 0;
+        const total = parseInt(localStorage.getItem('total')) || 5;
+        const pct = Math.round((score / total) * 100);
 
-</body>
-</html>
+        // Determine tier
+        let tier, message, detail, strokeClass;
+        if (pct >= 80) {
+            tier = 'excellent';
+            strokeClass = 'stroke-excellent';
+            message = '🎉 Excellent!';
+            detail = `You got ${score} out of ${total} correct. Outstanding work!`;
+        } else if (pct >= 50) {
+            tier = 'good';
+            strokeClass = 'stroke-good';
+            message = '👍 Good Job!';
+            detail = `You got ${score} out of ${total} correct. Keep practicing!`;
+        } else {
+            tier = 'poor';
+            strokeClass = 'stroke-poor';
+            message = '💪 Keep Trying!';
+            detail = `You got ${score} out of ${total} correct. Practice makes perfect!`;
+        }
+
+        // Set message
+        const msgEl = document.getElementById('result-message');
+        msgEl.textContent = message;
+        msgEl.classList.add(`score-${tier}`);
+
+        document.getElementById('result-detail').textContent = detail;
+
+        // Animate score ring
+        const circle = document.getElementById('score-circle');
+        circle.classList.add(strokeClass);
+
+        const circumference = 2 * Math.PI * 85; // ~534
+        const offset = circumference - (pct / 100) * circumference;
+
+        // Trigger animation after small delay
+        setTimeout(() => {
+            circle.style.strokeDashoffset = offset;
+        }, 200);
+
+        // Count-up animation for score number
+        const scoreDisplay = document.getElementById('score-display');
+        animateCount(scoreDisplay, 0, score, 1200);
+
+        // Confetti for perfect scores
+        if (pct === 100) {
+            launchConfetti();
+        }
+    });
+
+    function animateCount(el, start, end, duration) {
+        const range = end - start;
+        const startTime = performance.now();
+
+        function tick(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+
+            // Ease out cubic
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = Math.round(start + range * eased);
+
+            el.textContent = current;
+
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            }
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    function launchConfetti() {
+        const colors = ['#7c3aed', '#06b6d4', '#22c55e', '#f59e0b', '#ef4444', '#ec4899'];
+
+        for (let i = 0; i < 60; i++) {
+            const piece = document.createElement('div');
+            piece.classList.add('confetti-piece');
+            piece.style.left = Math.random() * 100 + 'vw';
+            piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+            piece.style.width = (Math.random() * 8 + 5) + 'px';
+            piece.style.height = (Math.random() * 8 + 5) + 'px';
+            piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            piece.style.animationDelay = (Math.random() * 1.5) + 's';
+
+            document.body.appendChild(piece);
+
+            setTimeout(() => piece.remove(), 5000);
+        }
+    }
+</script>
+{% endblock %}

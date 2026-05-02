@@ -1,11 +1,140 @@
 {% extends "base.html" %}
 
-{% block content %}
-<h2>Register</h2>
+{% block title %}Register — QuizWeb{% endblock %}
 
-<form method="POST">
-    <input name="username" placeholder="Username"><br><br>
-    <input name="password" type="password" placeholder="Password"><br><br>
-    <button>Register</button>
-</form>
+{% block content %}
+<div class="page-center">
+    <div class="glass-card auth-card fade-in-up">
+
+        <div class="auth-header">
+            <span class="auth-icon">✨</span>
+            <h2>Create Account</h2>
+            <p>Join QuizWeb and test your skills</p>
+        </div>
+
+        <!-- Alerts -->
+        <div class="alert alert-error" id="register-alert-error">
+            <span>⚠️</span>
+            <span id="register-error-msg"></span>
+        </div>
+
+        <div class="alert alert-success" id="register-alert-success">
+            <span>✅</span>
+            <span id="register-success-msg"></span>
+        </div>
+
+        <!-- Form -->
+        <div class="form-group">
+            <label class="form-label" for="reg-username">Username</label>
+            <div class="input-with-icon">
+                <span class="input-icon">👤</span>
+                <input class="form-input" id="reg-username" type="text" placeholder="Choose a username" autocomplete="username">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <div class="input-with-icon">
+                <span class="input-icon">🔒</span>
+                <input class="form-input" id="reg-password" type="password" placeholder="Create a password" autocomplete="new-password">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="reg-confirm">Confirm Password</label>
+            <div class="input-with-icon">
+                <span class="input-icon">🔑</span>
+                <input class="form-input" id="reg-confirm" type="password" placeholder="Re-enter your password" autocomplete="new-password">
+            </div>
+        </div>
+
+        <button class="btn btn-primary btn-block btn-lg" id="register-btn" onclick="register()">
+            Create Account
+        </button>
+
+        <div class="auth-footer">
+            Already have an account? <a href="/login_page">Sign in</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Allow Enter key to submit
+    document.querySelectorAll('#reg-username, #reg-password, #reg-confirm').forEach(el => {
+        el.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') register();
+        });
+    });
+
+    function register() {
+        const btn = document.getElementById('register-btn');
+        const errorAlert = document.getElementById('register-alert-error');
+        const errorMsg = document.getElementById('register-error-msg');
+        const successAlert = document.getElementById('register-alert-success');
+        const successMsg = document.getElementById('register-success-msg');
+
+        const username = document.getElementById('reg-username').value.trim();
+        const password = document.getElementById('reg-password').value;
+        const confirm = document.getElementById('reg-confirm').value;
+
+        // Hide existing alerts
+        errorAlert.classList.remove('show');
+        successAlert.classList.remove('show');
+
+        // Validation
+        if (!username || !password || !confirm) {
+            showError('Please fill in all fields.');
+            return;
+        }
+
+        if (password.length < 4) {
+            showError('Password must be at least 4 characters.');
+            return;
+        }
+
+        if (password !== confirm) {
+            showError('Passwords do not match.');
+            return;
+        }
+
+        // Loading state
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Creating account...';
+
+        fetch('/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('Registration failed');
+            return r.json();
+        })
+        .then(data => {
+            successMsg.textContent = 'Account created! Redirecting to login...';
+            successAlert.classList.add('show');
+            btn.innerHTML = '✓ Created!';
+
+            setTimeout(() => {
+                window.location.href = '/login_page';
+            }, 1500);
+        })
+        .catch(err => {
+            showError('Username may already be taken. Please try another.');
+            btn.disabled = false;
+            btn.innerHTML = 'Create Account';
+        });
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorAlert.classList.add('show');
+            errorAlert.classList.remove('shake');
+            void errorAlert.offsetWidth;
+            errorAlert.classList.add('shake');
+        }
+    }
+</script>
 {% endblock %}

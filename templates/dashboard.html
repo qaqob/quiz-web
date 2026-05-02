@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — QuizWeb{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 780px;">
+
+    <!-- Header -->
+    <div class="quiz-header fade-in-up">
+        <span style="font-size: 3rem; display: block; margin-bottom: var(--space-md);">🏆</span>
+        <h2>Leaderboard</h2>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Top players ranked by their highest score</p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="leaderboard-loading" class="text-center fade-in-up" style="padding: var(--space-2xl);">
+        <span class="spinner" style="width: 36px; height: 36px; border-width: 3px; display: inline-block; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--accent-primary-light); border-radius: 50%; animation: spin 0.7s linear infinite;"></span>
+        <p class="mt-md" style="color: var(--text-muted);">Loading scores...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="leaderboard-empty" class="glass-card text-center hidden fade-in-up" style="padding: var(--space-3xl);">
+        <span style="font-size: 3.5rem; display: block; margin-bottom: var(--space-md);">📭</span>
+        <h3 style="margin-bottom: var(--space-sm);">No Scores Yet</h3>
+        <p style="color: var(--text-secondary); margin-bottom: var(--space-xl);">Be the first to take a quiz and set the high score!</p>
+        <a href="/quiz_page" class="btn btn-primary">🚀 Take a Quiz</a>
+    </div>
+
+    <!-- Leaderboard Table -->
+    <div id="leaderboard-table" class="hidden fade-in-up">
+
+        <!-- Top 3 Podium -->
+        <div id="podium" class="podium-container"></div>
+
+        <!-- Full Rankings -->
+        <div class="glass-card" style="padding: 0; overflow: hidden; margin-top: var(--space-xl);">
+            <table class="leaderboard-table" id="rankings-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">Rank</th>
+                        <th>Player</th>
+                        <th style="width: 100px;">Best</th>
+                        <th style="width: 100px;">Games</th>
+                    </tr>
+                </thead>
+                <tbody id="rankings-body">
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    /* ─── Podium ─── */
+    .podium-container {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        gap: var(--space-md);
+        padding: var(--space-xl) 0;
+    }
+
+    .podium-card {
+        text-align: center;
+        padding: var(--space-lg) var(--space-md);
+        border-radius: var(--radius-lg);
+        background: var(--glass-bg);
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        border: 1px solid var(--glass-border);
+        flex: 1;
+        max-width: 200px;
+        transition: all var(--transition-base);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .podium-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+    }
+
+    .podium-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--glass-border-hover);
+    }
+
+    .podium-card.gold::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .podium-card.silver::before { background: linear-gradient(90deg, #94a3b8, #cbd5e1); }
+    .podium-card.bronze::before { background: linear-gradient(90deg, #b45309, #d97706); }
+
+    .podium-medal {
+        font-size: 2.5rem;
+        display: block;
+        margin-bottom: var(--space-sm);
+    }
+
+    .podium-card.gold .podium-medal { filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.5)); }
+
+    .podium-name {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .podium-score {
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin: var(--space-sm) 0;
+    }
+
+    .podium-card.gold .podium-score { color: #fbbf24; }
+    .podium-card.silver .podium-score { color: #cbd5e1; }
+    .podium-card.bronze .podium-score { color: #d97706; }
+
+    .podium-games {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+    }
+
+    /* ─── Table ─── */
+    .leaderboard-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .leaderboard-table thead th {
+        padding: 16px 20px;
+        text-align: left;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--glass-border);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .leaderboard-table tbody tr {
+        transition: background var(--transition-fast);
+    }
+
+    .leaderboard-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .leaderboard-table tbody td {
+        padding: 14px 20px;
+        font-size: 0.92rem;
+        color: var(--text-secondary);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .leaderboard-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+
+    .rank-badge.top-1 { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+    .rank-badge.top-2 { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .rank-badge.top-3 { background: rgba(217, 119, 6, 0.15); color: #d97706; }
+    .rank-badge.normal { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+
+    .player-name {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .score-cell {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .score-5 { color: var(--success); }
+    .score-3, .score-4 { color: var(--warning); }
+    .score-low { color: var(--text-secondary); }
+
+    @media (max-width: 600px) {
+        .podium-container {
+            gap: var(--space-sm);
+        }
+        .podium-card {
+            padding: var(--space-md) var(--space-sm);
+        }
+        .podium-score {
+            font-size: 1.4rem;
+        }
+        .leaderboard-table thead th,
+        .leaderboard-table tbody td {
+            padding: 12px 14px;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', loadLeaderboard);
+
+    function loadLeaderboard() {
+        fetch('/leaderboard')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('leaderboard-loading').classList.add('hidden');
+
+                if (data.length === 0) {
+                    document.getElementById('leaderboard-empty').classList.remove('hidden');
+                    return;
+                }
+
+                document.getElementById('leaderboard-table').classList.remove('hidden');
+                renderPodium(data.slice(0, 3));
+                renderTable(data);
+            })
+            .catch(err => {
+                document.getElementById('leaderboard-loading').innerHTML =
+                    '<p style="color: var(--error);">Failed to load leaderboard.</p>';
+            });
+    }
+
+    function renderPodium(top3) {
+        const container = document.getElementById('podium');
+        const medals = ['🥇', '🥈', '🥉'];
+        const classes = ['gold', 'silver', 'bronze'];
+        // Display order: silver (2nd) | gold (1st) | bronze (3rd) for visual podium
+        const order = top3.length >= 3 ? [1, 0, 2] : top3.map((_, i) => i);
+
+        let html = '';
+        order.forEach(idx => {
+            if (idx >= top3.length) return;
+            const p = top3[idx];
+            const isGold = idx === 0;
+            html += `
+                <div class="podium-card ${classes[idx]} fade-in-up" style="animation-delay: ${idx * 0.15}s; ${isGold ? 'padding-bottom: var(--space-xl);' : ''}">
+                    <span class="podium-medal">${medals[idx]}</span>
+                    <p class="podium-name">${escapeHtml(p.username)}</p>
+                    <p class="podium-score">${p.best_score}/5</p>
+                    <p class="podium-games">${p.games_played} game${p.games_played !== 1 ? 's' : ''} played</p>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('rankings-body');
+        let html = '';
+
+        data.forEach((entry, i) => {
+            const rankClass = i < 3 ? `top-${i + 1}` : 'normal';
+            const scoreClass = entry.best_score === 5 ? 'score-5'
+                             : entry.best_score >= 3 ? 'score-3'
+                             : 'score-low';
+
+            html += `
+                <tr class="fade-in-up" style="animation-delay: ${Math.min(i * 0.05, 0.5)}s;">
+                    <td><span class="rank-badge ${rankClass}">${entry.rank}</span></td>
+                    <td class="player-name">${escapeHtml(entry.username)}</td>
+                    <td class="score-cell ${scoreClass}">${entry.best_score}/5</td>
+                    <td style="color: var(--text-muted);">${entry.games_played}</td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}

@@ -2,23 +2,74 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{% block title %}Quiz App{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Quiz Web — Test your math skills with randomly generated quizzes.">
+    <title>{% block title %}Quiz Web{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-    <nav>
-        <h2>Quiz App</h2>
-        <div>
-            <a href="/">Home</a>
-            <a href="/quiz">Quiz</a>
-            <a href="/login">Login</a>
-        </div>
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <a href="/" class="navbar-brand">
+            <span class="brand-icon">🧠</span>
+            <span>QuizWeb</span>
+        </a>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">☰</button>
+
+        <ul class="navbar-links" id="navbar-links">
+            <li><a href="/" id="nav-home">🏠 Home</a></li>
+            <li><a href="/quiz_page" id="nav-quiz">📝 Quiz</a></li>
+            <li><a href="/dashboard_page" id="nav-dashboard">🏆 Leaderboard</a></li>
+            <li id="nav-auth-login"><a href="/login_page" class="btn-nav" id="nav-login-btn">Login</a></li>
+            <li id="nav-auth-logout" style="display:none;">
+                <a href="#" class="btn-nav" id="nav-logout-btn" onclick="logout()">Logout</a>
+            </li>
+        </ul>
     </nav>
 
-    <div class="container">
+    <!-- Main Content -->
+    <main>
         {% block content %}{% endblock %}
-    </div>
+    </main>
 
+    <!-- Footer -->
+    <footer class="footer">
+        <p>QuizWeb &copy; 2026 — Built with 💜</p>
+    </footer>
+
+    <!-- Global Scripts -->
+    <script>
+        // Mobile nav toggle
+        document.getElementById('nav-toggle').addEventListener('click', function() {
+            document.getElementById('navbar-links').classList.toggle('open');
+        });
+
+        // Auth state — show/hide nav items
+        function updateNavAuth() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                document.getElementById('nav-auth-login').style.display = 'none';
+                document.getElementById('nav-auth-logout').style.display = '';
+            } else {
+                document.getElementById('nav-auth-login').style.display = '';
+                document.getElementById('nav-auth-logout').style.display = 'none';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('score');
+            window.location.href = '/login_page';
+        }
+
+        updateNavAuth();
+    </script>
+
+    {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,12 +1,40 @@
 {% extends "base.html" %}
 
-{% block title %}Home{% endblock %}
+{% block title %}QuizWeb — Test Your Math Skills{% endblock %}
 
 {% block content %}
-<h1>Welcome to Quiz App 🎯</h1>
+<div class="container">
 
-<div class="card">
-    <p>Test your knowledge and challenge yourself!</p>
-    <a href="/quiz">Start Quiz</a>
+    <!-- Hero Section -->
+    <section class="hero fade-in-up">
+        <span class="hero-emoji">🎯</span>
+        <h1>Challenge Your Mind</h1>
+        <p class="subtitle">Put your math skills to the test with randomly generated quizzes. Track your progress and compete against yourself!</p>
+        <a href="/quiz_page" class="btn btn-primary btn-lg">
+            🚀 Start a Quiz
+        </a>
+    </section>
+
+    <!-- Features -->
+    <section class="feature-grid">
+        <div class="glass-card feature-card fade-in-up fade-in-up-delay-1">
+            <span class="feature-icon">🎲</span>
+            <h3>Random Questions</h3>
+            <p>Every quiz is unique with randomly generated math problems. No two sessions are the same.</p>
+        </div>
+
+        <div class="glass-card feature-card fade-in-up fade-in-up-delay-2">
+            <span class="feature-icon">⚡</span>
+            <h3>Instant Results</h3>
+            <p>Get your score immediately after submission with a beautiful visual breakdown.</p>
+        </div>
+
+        <div class="glass-card feature-card fade-in-up fade-in-up-delay-3">
+            <span class="feature-icon">📈</span>
+            <h3>Track Progress</h3>
+            <p>Your results are saved so you can measure improvement over time.</p>
+        </div>
+    </section>
+
 </div>
 {% endblock %}

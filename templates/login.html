@@ -1,31 +1,105 @@
-<!DOCTYPE html>
-<html>
-<body>
+{% extends "base.html" %}
 
-<h2>Login</h2>
+{% block title %}Login — QuizWeb{% endblock %}
 
-<input id="username" placeholder="username">
-<input id="password" type="password" placeholder="password">
+{% block content %}
+<div class="page-center">
+    <div class="glass-card auth-card fade-in-up">
 
-<button onclick="login()">Login</button>
+        <div class="auth-header">
+            <span class="auth-icon">🔐</span>
+            <h2>Welcome Back</h2>
+            <p>Sign in to start your quiz</p>
+        </div>
 
+        <!-- Alert -->
+        <div class="alert alert-error" id="login-alert">
+            <span>⚠️</span>
+            <span id="login-alert-msg">Invalid credentials. Please try again.</span>
+        </div>
+
+        <!-- Form -->
+        <div class="form-group">
+            <label class="form-label" for="username">Username</label>
+            <div class="input-with-icon">
+                <span class="input-icon">👤</span>
+                <input class="form-input" id="username" type="text" placeholder="Enter your username" autocomplete="username">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-with-icon">
+                <span class="input-icon">🔒</span>
+                <input class="form-input" id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+            </div>
+        </div>
+
+        <button class="btn btn-primary btn-block btn-lg" id="login-btn" onclick="login()">
+            Sign In
+        </button>
+
+        <div class="auth-footer">
+            Don't have an account? <a href="/register_page">Create one</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-function login(){
-  fetch('/login',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
-      username:document.getElementById('username').value,
-      password:document.getElementById('password').value
-    })
-  })
-  .then(r=>r.json())
-  .then(data=>{
-    localStorage.setItem("token",data.access_token)
-    window.location.href="/quiz_page"
-  })
-}
-</script>
+    // Allow Enter key to submit
+    document.querySelectorAll('#username, #password').forEach(el => {
+        el.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') login();
+        });
+    });
 
-</body>
-</html>
+    function login() {
+        const btn = document.getElementById('login-btn');
+        const alertEl = document.getElementById('login-alert');
+        const alertMsg = document.getElementById('login-alert-msg');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        // Basic validation
+        if (!username || !password) {
+            showAlert(alertEl, alertMsg, 'Please fill in all fields.');
+            return;
+        }
+
+        // Loading state
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Signing in...';
+        alertEl.classList.remove('show');
+
+        fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('Invalid credentials');
+            return r.json();
+        })
+        .then(data => {
+            localStorage.setItem('token', data.access_token);
+            window.location.href = '/quiz_page';
+        })
+        .catch(err => {
+            showAlert(alertEl, alertMsg, 'Invalid username or password. Please try again.');
+            btn.disabled = false;
+            btn.innerHTML = 'Sign In';
+        });
+    }
+
+    function showAlert(alertEl, msgEl, message) {
+        msgEl.textContent = message;
+        alertEl.classList.add('show');
+        alertEl.classList.remove('shake');
+        void alertEl.offsetWidth; // Trigger reflow
+        alertEl.classList.add('shake');
+    }
+</script>
+{% endblock %}
