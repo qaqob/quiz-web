@@ -13,6 +13,9 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///quiz.db'
 app.config['JWT_SECRET_KEY'] = 'super-secret-key'
 app.config['SECRET_KEY'] = 'session-secret-key'
 
+# In-memory storage for quiz answers to avoid cookie issues
+QUIZ_SESSIONS = {}
+
 # init
 db.init_app(app)
 jwt.init_app(app)
@@ -63,10 +66,12 @@ def quiz():
         questions.append({"question": f"{a} + {b}"})
         answers.append(a + b)
 
-    # Store correct answers in server session keyed by user
-    session[f'quiz_answers_{user_id}'] = answers
+    # Store correct answers in server memory keyed by user
+    QUIZ_SESSIONS[user_id] = answers
 
-    return jsonify({"user": user_id, "quiz": questions})
+    response = jsonify({"user": user_id, "quiz": questions})
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
 
 # Pages
 @app.route("/login_page")
@@ -124,7 +129,7 @@ def submit_quiz():
     user_id = int(get_jwt_identity())
     data = request.json
 
-    correct_answers = session.get(f'quiz_answers_{user_id}', [])
+    correct_answers = QUIZ_SESSIONS.get(user_id, [])
     user_answers = data.get('answers', [])
 
     score = 0
@@ -139,7 +144,8 @@ def submit_quiz():
     db.session.commit()
 
     # Clean up session
-    session.pop(f'quiz_answers_{user_id}', None)
+    if user_id in QUIZ_SESSIONS:
+        del QUIZ_SESSIONS[user_id]
 
     return jsonify({"score": score, "total": total})
 
